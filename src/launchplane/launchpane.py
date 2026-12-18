@@ -272,7 +272,7 @@ class LaunchPlaneWidget(QWidget):
         # A bounded, wrapping region preserves qualifications without stealing
         # the canvas height when many beams are present. Overflow is scrollable.
         self.execution_status.setMinimumWidth(0)
-        self.execution_status.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Minimum)
+        self.execution_status.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         self.status_scroll = QScrollArea(self)
         self.status_scroll.setWidgetResizable(True)
         self.status_scroll.setFrameShape(QScrollArea.NoFrame)
