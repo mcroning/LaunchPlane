@@ -202,32 +202,12 @@ class LaunchPlaneWidget(QWidget):
         ):
             _increase_font_size(button, 1.5)
 
-        side_panel = QWidget(self)
-        side_panel.setMinimumWidth(430)
-        side_panel.setMaximumWidth(480)
-        side_layout = QVBoxLayout(side_panel)
-        side_layout.setSpacing(5)
-        objects_label = QLabel("Objects", side_panel)
-        _increase_font_size(objects_label, 1.5)
-        side_layout.addWidget(objects_label)
-        self.object_list.setMinimumHeight(125)
-        self.object_list.setMaximumHeight(145)
-        side_layout.addWidget(self.object_list, 1)
-        for buttons in ((self.add_button, self.delete_button),
-                        (self.duplicate_button,),
-                        (self.fit_button, self.full_aperture_button)):
-            row = QHBoxLayout()
-            for button in buttons:
-                row.addWidget(button)
-            side_layout.addLayout(row)
-
         self.inspector = self._create_inspector()
         self.inspector_scroll = QScrollArea(self)
         self.inspector_scroll.setWidgetResizable(True)
         self.inspector_scroll.setFrameShape(QScrollArea.NoFrame)
         self.inspector_scroll.setWidget(self.inspector)
         self.inspector_scroll.setMinimumHeight(160)
-        side_layout.addWidget(self.inspector_scroll, 3)
 
         layout = QVBoxLayout(self)
         self.splitter = QSplitter(Qt.Horizontal, self)
@@ -245,7 +225,12 @@ class LaunchPlaneWidget(QWidget):
             label.setWordWrap(True)
             label.setMinimumWidth(0)
             label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
-            canvas_layout.addWidget(label)
+        heading = QHBoxLayout()
+        heading.addWidget(self.canvas_title, 1)
+        heading.addWidget(self.fit_button)
+        heading.addWidget(self.full_aperture_button)
+        canvas_layout.addLayout(heading)
+        canvas_layout.addWidget(self.canvas_bounds)
         self._update_canvas_annotations()
         self.scene.sceneAboutToReset.connect(self._update_canvas_annotations)
         axes_layout = QGridLayout()
@@ -259,6 +244,25 @@ class LaunchPlaneWidget(QWidget):
         axes_layout.setColumnStretch(1, 1)
         axes_layout.setRowStretch(0, 1)
         canvas_layout.addLayout(axes_layout, 1)
+        # Give the inspector the full height beside the canvas and status.
+        # Longer beam lists scroll independently of the selected beam.
+        side_panel = QWidget(self)
+        side_panel.setMinimumWidth(430)
+        side_panel.setMaximumWidth(480)
+        side_layout = QVBoxLayout(side_panel)
+        side_layout.setContentsMargins(0, 0, 0, 0)
+        side_layout.setSpacing(4)
+        self.object_list.setAccessibleName("Beams")
+        line = self.object_list.fontMetrics().height()
+        self.object_list.setMinimumHeight(2 * line + 2 * self.object_list.frameWidth())
+        self.object_list.setMaximumHeight(6 * line + 2 * self.object_list.frameWidth())
+        side_layout.addWidget(self.object_list, 1)
+        actions = QHBoxLayout()
+        actions.setSpacing(4)
+        for button in (self.add_button, self.duplicate_button, self.delete_button):
+            actions.addWidget(button)
+        side_layout.addLayout(actions)
+        side_layout.addWidget(self.inspector_scroll, 11)
         self.splitter.addWidget(self.canvas_panel)
         self.splitter.addWidget(side_panel)
         self.splitter.setStretchFactor(0, 1)
@@ -268,7 +272,7 @@ class LaunchPlaneWidget(QWidget):
         # A bounded, wrapping region preserves qualifications without stealing
         # the canvas height when many beams are present. Overflow is scrollable.
         self.execution_status.setMinimumWidth(0)
-        self.execution_status.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Minimum)
+        self.execution_status.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         self.status_scroll = QScrollArea(self)
         self.status_scroll.setWidgetResizable(True)
         self.status_scroll.setFrameShape(QScrollArea.NoFrame)
@@ -277,7 +281,7 @@ class LaunchPlaneWidget(QWidget):
         line_height = self.execution_status.fontMetrics().lineSpacing()
         self.status_scroll.setMinimumHeight(3 * line_height)
         self.status_scroll.setMaximumHeight(6 * line_height)
-        layout.addWidget(self.status_scroll)
+        canvas_layout.addWidget(self.status_scroll)
 
         self.object_list.currentRowChanged.connect(self._select_scene_beam)
         self._inverse_resolver = None
@@ -305,7 +309,8 @@ class LaunchPlaneWidget(QWidget):
         inspector = QGroupBox("Selected beam", self)
         form = QFormLayout(inspector)
         form.setHorizontalSpacing(8)
-        form.setVerticalSpacing(6)
+        form.setVerticalSpacing(2)
+        form.setContentsMargins(10, 4, 10, 4)
         form.setRowWrapPolicy(QFormLayout.WrapLongRows)
         form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
 
@@ -358,8 +363,7 @@ class LaunchPlaneWidget(QWidget):
         ):
             editor.setAccessibleName(label)
             form.addRow(label, editor)
-        form.addRow(QLabel("Derived kx, ky (rad/µm)", inspector))
-        form.addRow(self.derived_k)
+        form.addRow("kx, ky (rad/µm)", self.derived_k)
         self._numeric_editors = {
             "power_mW": self.power_spin, "wavelength_um": self.wavelength_spin,
             "x_um": self.x_spin, "y_um": self.y_spin,

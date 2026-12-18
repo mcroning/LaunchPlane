@@ -45,3 +45,37 @@ def test_status_axes_and_inspector_are_readable_without_geometry_mutation(width,
         assert w.x_axis_label.isVisible() and w.y_axis_label.isVisible()
     finally:
         w.close();w.deleteLater();QCoreApplication.sendPostedEvents(None,QEvent.DeferredDelete);app.processEvents()
+
+
+@pytest.mark.parametrize("width,height", [(1176, 598), (1426, 698), (1176, 558)])
+def test_desktop_beam_panel_fits_without_scrolling(width, height):
+    """LC and PR Beam tab allocations, including PR at the smaller LC size."""
+    app = QApplication.instance() or QApplication([])
+    stack = BeamStackDefinition(beams=tuple(
+        BeamDefinition(name=f"Beam {i}", x_um=i) for i in range(12)
+    ))
+    panel = LaunchPlaneWidget(beam_stack=stack)
+    try:
+        panel.resize(width, height)
+        panel.show()
+        app.processEvents()
+        panel.object_list.setCurrentRow(11)
+        app.processEvents()
+        assert panel.object_list.verticalScrollBar().maximum() > 0
+        scroll = panel.inspector_scroll
+        assert scroll.verticalScrollBar().maximum() == 0
+        assert scroll.horizontalScrollBar().maximum() == 0
+        viewport = scroll.viewport()
+        form = panel.inspector.layout()
+        for i in range(form.count()):
+            control = form.itemAt(i).widget()
+            assert control.isVisible()
+            bounds = control.rect().translated(control.mapTo(viewport, control.rect().topLeft()))
+            assert viewport.rect().contains(bounds)
+        assert panel.name_edit.text() == "Beam 11"
+        assert panel.beam_stack == stack
+    finally:
+        panel.close()
+        panel.deleteLater()
+        QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+        app.processEvents()
